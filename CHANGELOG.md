@@ -7,6 +7,10 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 ### Added
 - Menu bar icon changes and the menu offers "start recording" while a call is detected.
 
+### Fixed
+- The elapsed-time timer now keeps ticking while the menu is open.
+- A failed recording start no longer leaves an empty session folder behind.
+
 ### Changed
 - The "call detected, record?" offer is now an on-screen card in the top-right corner (Record / Not now) instead of a system notification. It also asks to stop when the call ends.
 

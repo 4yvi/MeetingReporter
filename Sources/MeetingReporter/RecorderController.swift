@@ -68,10 +68,19 @@ final class RecorderController: ObservableObject {
             writeManifest()
             isRecording = true
             elapsed = 0
-            timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.elapsed += 1 }
+            // .common mode so the timer also ticks while the menu is open (event tracking mode).
+            let tick = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self = self, let start = self.session?.startedAt else { return }
+                    self.elapsed = Date().timeIntervalSince(start)
+                }
             }
+            RunLoop.main.add(tick, forMode: .common)
+            timer = tick
         } catch {
+            // Do not leave an empty half-created session folder behind.
+            if let dir = sessionFolder { try? fm.removeItem(at: dir) }
+            sessionFolder = nil
             lastError = "\(L10n.error): \(error.localizedDescription). \(L10n.permissionHint)"
         }
     }
