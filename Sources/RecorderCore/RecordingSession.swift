@@ -14,8 +14,12 @@ public struct RecordingManifest: Codable, Equatable {
     public var trigger: RecordingTrigger
     /// File names inside the session folder, e.g. `me.m4a`.
     public var tracks: [String]
+    /// Set when the retention policy removed the audio files.
+    public var audioDeletedAt: Date?
 
-    public init(startedAt: Date, endedAt: Date? = nil, trigger: RecordingTrigger, tracks: [String]) {
+    public init(startedAt: Date, endedAt: Date? = nil, trigger: RecordingTrigger, tracks: [String],
+                audioDeletedAt: Date? = nil) {
+        self.audioDeletedAt = audioDeletedAt
         self.formatVersion = 1
         self.startedAt = startedAt
         self.endedAt = endedAt

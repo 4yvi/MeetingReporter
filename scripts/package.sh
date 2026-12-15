@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds MeetingReporter.app (universal, ad-hoc signed) plus MeetingReporter-<version>.dmg and .zip into ./dist.
+# Builds MeetingReporter.app (Apple Silicon, ad-hoc signed) plus MeetingReporter-<version>.dmg and .zip into ./dist.
 # Usage: scripts/package.sh [version]     (default: 0.1.0)
 set -euo pipefail
 
@@ -14,9 +14,15 @@ cd "$ROOT"
 rm -rf "$DIST"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/$APP"
+# Needs the native engines: run scripts/build-native.sh first.
+[ -d "$ROOT/Vendor/whisper.xcframework" ] && [ -x "$ROOT/Vendor/bin/llama-server" ] || {
+    echo "Vendor/ is missing: run scripts/build-native.sh first." >&2; exit 1; }
+
+swift build -c release --arch arm64
+BIN="$(swift build -c release --arch arm64 --show-bin-path)/$APP"
 cp "$BIN" "$APP_DIR/Contents/MacOS/$APP"
+mkdir -p "$APP_DIR/Contents/Resources/bin"
+cp "$ROOT/Vendor/bin/llama-server" "$APP_DIR/Contents/Resources/bin/llama-server"
 cp "$ROOT/Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 
 cat > "$APP_DIR/Contents/Info.plist" <<PLIST

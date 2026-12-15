@@ -6,3 +6,7 @@ xcuserdata/
 .DS_Store
 # Local notes of the maintainer, not part of the public project
 CLAUDE.md
+
+# Native engines built by scripts/build-native.sh
+Vendor/
+.build-native/

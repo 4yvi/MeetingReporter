@@ -11,12 +11,18 @@ final class RecorderController: ObservableObject {
     /// A call was detected and is still going on (shown in the menu and menu bar icon).
     @Published private(set) var callInProgress = false
     @Published private(set) var launchAtLogin = LoginItem.isEnabled
+    /// Latest recordings with their processing status, for the menu.
+    @Published private(set) var sessions: [SessionRow] = []
+    @Published private(set) var isProcessing = false
+    @Published private(set) var freedBytes: Int64 = 0
     @Published var settings: RecorderSettings {
         didSet { store.save(settings) }
     }
 
     private let store = FolderStore()
     private let prompt = PromptPanel()
+    private let transcriber = Transcriber()
+    private var maintenanceTimer: Timer?
     private let mic = MicRecorder()
     private let system = SystemAudioRecorder()
     private var detector = MeetingDetector()
@@ -30,6 +36,85 @@ final class RecorderController: ObservableObject {
         LoginItem.enableOnFirstRun()
         launchAtLogin = LoginItem.isEnabled
         startDetector()
+        startPipeline()
+    }
+
+    // MARK: transcription pipeline
+
+    private func startPipeline() {
+        LlamaServer.killStale()
+        transcriber.settings = { [weak self] in self?.settings ?? RecorderSettings() }
+        transcriber.onChange = { [weak self] in self?.refreshSessions() }
+        transcriber.onFinished = { [weak self] folder, success in self?.processingFinished(folder, success: success) }
+        maintenance()
+        let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.maintenance() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        maintenanceTimer = timer
+    }
+
+    /// At launch and every minute: pick up unfinished recordings, delete old audio, refresh the list.
+    private func maintenance() {
+        let root = folder
+        let runID = transcriber.runID
+        let retention = settings.retentionDays
+        let owner = self
+        Task.detached(priority: .utility) {
+            let infos = SessionStore.sessionFolders(in: root).map { SessionStore.info(for: $0) }
+            let pending = SessionScanner.pending(infos, currentRunID: runID)
+            let freed = RetentionCleaner.run(root: root, retentionDays: retention)
+            await MainActor.run {
+                owner.freedBytes += freed
+                for name in pending where !owner.transcriber.isBusy(name) {
+                    owner.transcriber.enqueue(root.appendingPathComponent(name, isDirectory: true))
+                }
+                owner.refreshSessions()
+            }
+        }
+    }
+
+    func refreshSessions() {
+        var rows = SessionStore.rows(in: folder)
+        for index in rows.indices {
+            if let live = transcriber.live[rows[index].name] { rows[index].status = live }
+        }
+        sessions = rows
+        isProcessing = transcriber.isProcessing
+    }
+
+    var processingTooltip: String? {
+        guard let active = transcriber.live.values.first(where: { $0.isActive }) else { return nil }
+        return L10n.status(active)
+    }
+
+    func retry(_ row: SessionRow) {
+        transcriber.enqueue(row.folder)
+    }
+
+    func open(_ url: URL) { NSWorkspace.shared.open(url) }
+
+    func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+
+    func setRetention(_ days: Int) {
+        settings.retentionDays = days
+        maintenance()
+    }
+
+    private func processingFinished(_ folder: URL, success: Bool) {
+        refreshSessions()
+        guard success else { return }
+        let summary = folder.appendingPathComponent(SessionStore.summaryFile)
+        let hasSummary = FileManager.default.fileExists(atPath: summary.path)
+        let target = hasSummary ? summary : folder.appendingPathComponent(SessionStore.transcriptFile)
+        prompt.show(title: hasSummary ? L10n.summaryReady : L10n.transcriptReady, message: folder.lastPathComponent,
+                    actionTitle: L10n.open, dismissTitle: L10n.dismiss, timeout: 20) {
+            NSWorkspace.shared.open(target)
+        }
+    }
+
+    var trayKind: TrayIcon.Kind {
+        isRecording ? .recording : (isProcessing ? .processing : .idle)
     }
 
     func setLaunchAtLogin(_ on: Bool) {
@@ -103,6 +188,8 @@ final class RecorderController: ObservableObject {
         writeManifest()
         session = nil
         isRecording = false
+        if let dir = sessionFolder { transcriber.enqueue(dir) }
+        refreshSessions()
     }
 
     private func writeManifest() {
