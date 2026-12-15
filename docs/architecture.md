@@ -15,7 +15,7 @@ Sources/MeetingReporter/     AppKit, AVFoundation, ScreenCaptureKit, SwiftUI
   MicRecorder.swift          AVAudioEngine tap -> me.m4a
   SystemAudioRecorder.swift  SCStream audio -> others.m4a (video discarded)
   CallSignals.swift          running apps + CoreAudio "device is running somewhere"
-  Notifier.swift             UserNotifications with action buttons
+  PromptPanel.swift          floating top-right card "call detected, record?" (no focus steal)
   FolderStore.swift          folder picker and persistence
   Localization.swift         en/ru strings
 ```

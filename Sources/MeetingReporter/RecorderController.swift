@@ -15,7 +15,7 @@ final class RecorderController: ObservableObject {
     }
 
     private let store = FolderStore()
-    private let notifier = Notifier()
+    private let prompt = PromptPanel()
     private let mic = MicRecorder()
     private let system = SystemAudioRecorder()
     private var detector = MeetingDetector()
@@ -26,9 +26,6 @@ final class RecorderController: ObservableObject {
 
     init() {
         settings = store.loadSettings()
-        notifier.setUp()
-        notifier.onStart = { [weak self] in Task { @MainActor in await self?.start(trigger: .callDetected) } }
-        notifier.onStop = { [weak self] in Task { @MainActor in await self?.stop() } }
         startDetector()
     }
 
@@ -113,8 +110,17 @@ final class RecorderController: ObservableObject {
         }
         guard settings.suggestOnCall else { return }
         switch event {
-        case .callStarted where !isRecording: notifier.offerRecording()
-        case .callEnded where isRecording: notifier.offerStop()
+        case .callStarted where !isRecording:
+            prompt.show(title: L10n.callDetected, message: L10n.callDetectedBody,
+                        actionTitle: L10n.record, dismissTitle: L10n.notNow) { [weak self] in
+                Task { @MainActor in await self?.start(trigger: .callDetected) }
+            }
+        case .callEnded where isRecording:
+            prompt.show(title: L10n.callEnded, message: L10n.callEndedBody,
+                        actionTitle: L10n.stopRecording, dismissTitle: L10n.keepRecording) { [weak self] in
+                Task { @MainActor in await self?.stop() }
+            }
+        case .callEnded: prompt.close()
         default: break
         }
     }
