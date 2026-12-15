@@ -10,6 +10,7 @@ final class RecorderController: ObservableObject {
     @Published private(set) var lastError: String?
     /// A call was detected and is still going on (shown in the menu and menu bar icon).
     @Published private(set) var callInProgress = false
+    @Published private(set) var launchAtLogin = LoginItem.isEnabled
     @Published var settings: RecorderSettings {
         didSet { store.save(settings) }
     }
@@ -26,7 +27,14 @@ final class RecorderController: ObservableObject {
 
     init() {
         settings = store.loadSettings()
+        LoginItem.enableOnFirstRun()
+        launchAtLogin = LoginItem.isEnabled
         startDetector()
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        LoginItem.set(on)
+        launchAtLogin = LoginItem.isEnabled
     }
 
     var folder: URL { settings.effectiveFolder }

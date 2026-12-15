@@ -41,6 +41,8 @@ struct MenuContent: View {
         Button(L10n.chooseFolder) { controller.chooseFolder() }
         Button(L10n.showInFinder) { controller.showInFinder() }
         Toggle(L10n.suggestOnCall, isOn: $controller.settings.suggestOnCall)
+        Toggle(L10n.launchAtLogin, isOn: Binding(get: { controller.launchAtLogin },
+                                                 set: { controller.setLaunchAtLogin($0) }))
     }
 
     private func format(_ seconds: TimeInterval) -> String {

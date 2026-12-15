@@ -7,6 +7,8 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 ### Added
 - Menu bar icon changes and the menu offers "start recording" while a call is detected.
 
+- Launch at login (enabled on first run, toggle in the menu).
+
 ### Fixed
 - The elapsed-time timer now keeps ticking while the menu is open.
 - A failed recording start no longer leaves an empty session folder behind.

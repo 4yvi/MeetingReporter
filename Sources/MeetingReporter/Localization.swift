@@ -14,6 +14,7 @@ enum L10n {
     static var choose: String { t("Choose", "Выбрать") }
     static var showInFinder: String { t("Show in Finder", "Показать в Finder") }
     static var suggestOnCall: String { t("Offer to record when a call starts", "Предлагать запись при звонке") }
+    static var launchAtLogin: String { t("Launch at login", "Запускать при входе") }
     static var quit: String { t("Quit", "Выйти") }
     static var callDetected: String { t("Call detected", "Идёт звонок") }
     static var callDetectedBody: String { t("Start recording?", "Начать запись?") }

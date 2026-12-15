@@ -9,6 +9,7 @@ A tiny macOS menu bar app that records your video calls as **separate audio trac
 - Start or stop from the menu at any time.
 - Two tracks per meeting: `me.m4a` and `others.m4a`, stored by date and time.
 - You choose the recordings folder.
+- Starts at login (can be turned off in the menu).
 - 100% local: no network, no accounts, no analytics.
 - Works with any call app: sound is captured from the system, no virtual audio driver.
 
@@ -56,7 +57,6 @@ Open `Package.swift` in Xcode to run and debug. Architecture: [docs/architecture
 
 - Local transcription with speaker labels.
 - Automatic stop when the call ends.
-- Launch at login.
 
 ## Contributing
 
