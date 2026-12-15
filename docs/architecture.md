@@ -38,3 +38,7 @@ Builds are ad-hoc signed, so macOS may ask for the permissions again after an up
 ## Privacy
 
 Everything stays on disk in the chosen folder. There is no network code.
+
+## App icon
+
+`scripts/make-icon.swift` draws the icon with AppKit (soft, glossy "jelly" style) and writes `Resources/AppIcon.icns`. It is original artwork under the project license, no third-party icon sets are used.

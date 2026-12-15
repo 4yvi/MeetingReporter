@@ -9,6 +9,8 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 - Launch at login (enabled on first run, toggle in the menu).
 
+- App icon (drawn from code by `scripts/make-icon.swift`, no third-party artwork).
+
 ### Fixed
 - The elapsed-time timer now keeps ticking while the menu is open.
 - A failed recording start no longer leaves an empty session folder behind.
