@@ -17,6 +17,7 @@ enum L10n {
     static var quit: String { t("Quit", "Выйти") }
     static var callDetected: String { t("Call detected", "Идёт звонок") }
     static var callDetectedBody: String { t("Start recording?", "Начать запись?") }
+    static var callDetectedStart: String { t("Call in progress, start recording", "Идёт звонок, начать запись") }
     static var callEnded: String { t("Call ended", "Звонок закончился") }
     static var callEndedBody: String { t("Stop recording?", "Остановить запись?") }
     static var error: String { t("Recording failed", "Не удалось начать запись") }

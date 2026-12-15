@@ -4,6 +4,9 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+- Menu bar icon changes and the menu offers "start recording" while a call is detected, so the offer is not lost if the notification is missed.
+
 ## [0.1.0]
 
 ### Added

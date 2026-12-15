@@ -8,6 +8,8 @@ final class RecorderController: ObservableObject {
     @Published private(set) var isRecording = false
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var lastError: String?
+    /// A call was detected and is still going on (shown in the menu and menu bar icon).
+    @Published private(set) var callInProgress = false
     @Published var settings: RecorderSettings {
         didSet { store.save(settings) }
     }
@@ -104,6 +106,11 @@ final class RecorderController: ObservableObject {
     private func pollDetector() {
         let event = detector.update(micActive: CallSignals.micInUse(),
                                     callAppRunning: CallSignals.callAppRunning(), now: Date())
+        switch event {
+        case .callStarted: callInProgress = true
+        case .callEnded: callInProgress = false
+        case nil: break
+        }
         guard settings.suggestOnCall else { return }
         switch event {
         case .callStarted where !isRecording: notifier.offerRecording()

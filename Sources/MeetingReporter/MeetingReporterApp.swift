@@ -8,7 +8,8 @@ struct MeetingReporterApp: App {
         MenuBarExtra {
             MenuContent(controller: controller)
         } label: {
-            Image(systemName: controller.isRecording ? "record.circle.fill" : "waveform.circle")
+            Image(systemName: controller.isRecording ? "record.circle.fill"
+                  : controller.callInProgress ? "phone.circle.fill" : "waveform.circle")
         }
     }
 }
@@ -17,6 +18,10 @@ struct MenuContent: View {
     @ObservedObject var controller: RecorderController
 
     var body: some View {
+        if controller.callInProgress && !controller.isRecording {
+            Button(L10n.callDetectedStart) { Task { await controller.start(trigger: .callDetected) } }
+            Divider()
+        }
         Button(controller.isRecording ? L10n.stopRecording : L10n.startRecording) {
             Task { await controller.toggle() }
         }
@@ -24,13 +29,18 @@ struct MenuContent: View {
         if let error = controller.lastError {
             Text(error)
         }
+        folderSection
+        Divider()
+        Button(L10n.quit) { NSApplication.shared.terminate(nil) }
+    }
+
+    @ViewBuilder
+    private var folderSection: some View {
         Divider()
         Text("\(L10n.folder): \(controller.folder.lastPathComponent)")
         Button(L10n.chooseFolder) { controller.chooseFolder() }
         Button(L10n.showInFinder) { controller.showInFinder() }
         Toggle(L10n.suggestOnCall, isOn: $controller.settings.suggestOnCall)
-        Divider()
-        Button(L10n.quit) { NSApplication.shared.terminate(nil) }
     }
 
     private func format(_ seconds: TimeInterval) -> String {
