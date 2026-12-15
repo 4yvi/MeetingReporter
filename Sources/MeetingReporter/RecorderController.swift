@@ -1,0 +1,114 @@
+import AppKit
+import AVFoundation
+import RecorderCore
+
+/// Owns the recording lifecycle, settings and call detection.
+@MainActor
+final class RecorderController: ObservableObject {
+    @Published private(set) var isRecording = false
+    @Published private(set) var elapsed: TimeInterval = 0
+    @Published private(set) var lastError: String?
+    @Published var settings: RecorderSettings {
+        didSet { store.save(settings) }
+    }
+
+    private let store = FolderStore()
+    private let notifier = Notifier()
+    private let mic = MicRecorder()
+    private let system = SystemAudioRecorder()
+    private var detector = MeetingDetector()
+    private var timer: Timer?
+    private var detectorTimer: Timer?
+    private var session: RecordingManifest?
+    private var sessionFolder: URL?
+
+    init() {
+        settings = store.loadSettings()
+        notifier.setUp()
+        notifier.onStart = { [weak self] in Task { @MainActor in await self?.start(trigger: .callDetected) } }
+        notifier.onStop = { [weak self] in Task { @MainActor in await self?.stop() } }
+        startDetector()
+    }
+
+    var folder: URL { settings.effectiveFolder }
+
+    func toggle() async {
+        if isRecording { await stop() } else { await start(trigger: .manual) }
+    }
+
+    func chooseFolder() {
+        if let url = store.chooseFolder(current: folder) { settings.recordingsFolder = url }
+    }
+
+    func showInFinder() {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(folder)
+    }
+
+    func start(trigger: RecordingTrigger) async {
+        guard !isRecording else { return }
+        lastError = nil
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let existing = Set((try? fm.contentsOfDirectory(atPath: folder.path)) ?? [])
+            let name = SessionNaming.uniqueName(SessionNaming.folderName(for: Date()), existing: existing)
+            let dir = folder.appendingPathComponent(name, isDirectory: true)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: false)
+            sessionFolder = dir
+
+            try mic.start(to: dir.appendingPathComponent(SessionNaming.micTrack))
+            do {
+                try await system.start(to: dir.appendingPathComponent(SessionNaming.systemTrack))
+            } catch {
+                mic.stop()
+                throw error
+            }
+            session = RecordingManifest(startedAt: Date(), trigger: trigger,
+                                        tracks: [SessionNaming.micTrack, SessionNaming.systemTrack])
+            writeManifest()
+            isRecording = true
+            elapsed = 0
+            timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.elapsed += 1 }
+            }
+        } catch {
+            lastError = "\(L10n.error): \(error.localizedDescription). \(L10n.permissionHint)"
+        }
+    }
+
+    func stop() async {
+        guard isRecording else { return }
+        timer?.invalidate()
+        timer = nil
+        mic.stop()
+        await system.stop()
+        session?.endedAt = Date()
+        writeManifest()
+        session = nil
+        isRecording = false
+    }
+
+    private func writeManifest() {
+        guard let session = session, let dir = sessionFolder,
+              let data = try? session.encoded() else { return }
+        try? data.write(to: dir.appendingPathComponent(SessionNaming.manifest), options: .atomic)
+    }
+
+    private func startDetector() {
+        detectorTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.pollDetector() }
+        }
+    }
+
+    private func pollDetector() {
+        let event = detector.update(micActive: CallSignals.micInUse(),
+                                    callAppRunning: CallSignals.callAppRunning(), now: Date())
+        guard settings.suggestOnCall else { return }
+        switch event {
+        case .callStarted where !isRecording: notifier.offerRecording()
+        case .callEnded where isRecording: notifier.offerStop()
+        default: break
+        }
+    }
+}
