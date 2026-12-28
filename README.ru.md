@@ -86,6 +86,16 @@ scripts/package.sh      # dist/MeetingReporter.app, .dmg, .zip
 
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) и [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), модели OpenAI Whisper (MIT), Qwen3 (Apache-2.0).
 
+## Автор
+
+<img src="docs/author.gif" width="96" align="left" alt="">
+
+Meeting Reporter делает **Alexey Trofimov**.
+
+[4yvi.ru](https://4yvi.ru) · [Другие проекты](https://github.com/4yvi?tab=repositories) · [Сообщить об ошибке](https://github.com/4yvi/MeetingReporter/issues)
+
+<br clear="left">
+
 ## Лицензия
 
 [MIT](LICENSE)

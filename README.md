@@ -86,6 +86,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), OpenAI Whisper models (MIT), Qwen3 (Apache-2.0).
 
+## Author
+
+<img src="docs/author.gif" width="96" align="left" alt="">
+
+Meeting Reporter is made by **Alexey Trofimov**.
+
+[4yvi.ru](https://4yvi.ru) · [Other projects](https://github.com/4yvi?tab=repositories) · [Report a bug](https://github.com/4yvi/MeetingReporter/issues)
+
+<br clear="left">
+
 ## License
 
 [MIT](LICENSE)
