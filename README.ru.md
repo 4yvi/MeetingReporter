@@ -88,7 +88,7 @@ scripts/package.sh      # dist/MeetingReporter.app, .dmg, .zip
 
 ## Автор
 
-<img src="docs/author.gif" width="96" align="left" alt="">
+<img src="docs/author.gif" width="113" align="left" alt="">
 
 Meeting Reporter делает **Alexey Trofimov**.
 

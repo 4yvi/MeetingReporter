@@ -88,7 +88,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 
 ## Author
 
-<img src="docs/author.gif" width="96" align="left" alt="">
+<img src="docs/author.gif" width="113" align="left" alt="">
 
 Meeting Reporter is made by **Alexey Trofimov**.
 
